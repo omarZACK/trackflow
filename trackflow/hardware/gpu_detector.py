@@ -79,7 +79,7 @@ def _get_cuda_version() -> Optional[str]:
     if executable is None:
         return None
     try:
-        result = subprocess.run(
+        subprocess.run(
             [executable, "--query-gpu=driver_version", "--format=csv,noheader"],
             capture_output=True,
             text=True,
@@ -143,8 +143,8 @@ class NvidiaGpuDetector(AbstractHardwareDetector):
 
         try:
             rows = _run_nvidia_smi(_QUERY_FIELDS)
-        except Exception as exc:
-            logger.warning("GPU detection failed: %s", exc)
+        except Exception:
+            logger.warning("GPU detection failed; returning no GPUs.", exc_info=True)
             return []
 
         cuda_version = _get_cuda_version()

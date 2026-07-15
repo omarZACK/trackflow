@@ -13,6 +13,8 @@ from trackflow.models.detector import detect_and_log_model, detect_model_logger
 class _FakeSklearnEstimator:
     """Mimics a scikit-learn estimator without requiring the dependency."""
 
+    __module__ = "sklearn.linear_model"
+
     def fit(self, X, y):
         return self
 

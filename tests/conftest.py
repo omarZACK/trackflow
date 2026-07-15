@@ -1,19 +1,16 @@
-"""Shared pytest fixtures for trackflow tests."""
+"""Shared pytest fixtures for the trackflow test suite."""
 
 from __future__ import annotations
-
-import shutil
-import tempfile
-from pathlib import Path
-from typing import Iterator
 
 import pytest
 
 
 @pytest.fixture
-def tmp_tracking_uri() -> Iterator[str]:
-    """Provide an isolated, SQLite-based MLflow tracking URI for each test."""
-    tmp_dir = tempfile.mkdtemp(prefix="trackflow_test_")
-    db_path = Path(tmp_dir) / "mlflow.db"
-    yield f"sqlite:///{db_path}"
-    shutil.rmtree(tmp_dir, ignore_errors=True)
+def tmp_tracking_uri(tmp_path) -> str:
+    """A temporary sqlite-backed MLflow tracking URI, isolated per test.
+
+    MLflow's raw filesystem backend (e.g. a bare directory path) is
+    deprecated and rejected by default in newer MLflow versions, so tests
+    use a per-test sqlite database instead.
+    """
+    return f"sqlite:///{tmp_path}/mlflow.db"

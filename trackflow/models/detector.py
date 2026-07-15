@@ -9,7 +9,7 @@ just register a new logger with the appropriate priority.
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from trackflow.core.exceptions import UnsupportedModelError
 from trackflow.models.base import AbstractModelLogger
@@ -36,7 +36,7 @@ _DEFAULT_LOGGERS: list[AbstractModelLogger] = sorted(
 )
 
 
-def detect_model_logger(model: Any) -> Optional[AbstractModelLogger]:
+def detect_model_logger(model: Any) -> AbstractModelLogger | None:
     """Find the first registered logger that supports ``model``.
 
     Each ``supports()`` check is wrapped so an optional-dependency import

@@ -10,6 +10,7 @@ import getpass
 import logging
 import platform
 import socket
+import subprocess
 import sys
 from dataclasses import dataclass, field
 

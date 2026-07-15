@@ -44,4 +44,4 @@ def test_log_file_artifact_wraps_backend_exceptions(tmp_path) -> None:
     backend.log_artifact.side_effect = RuntimeError("s3 down")
 
     with pytest.raises(BackendError):
-        log_file_artifact(backend, str(file_path))  
+        log_file_artifact(backend, str(file_path))

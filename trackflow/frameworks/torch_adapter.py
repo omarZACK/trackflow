@@ -46,6 +46,7 @@ class TorchAdapter(AbstractFrameworkAdapter):
             }
         )
         try:
+            tracker.log_artifact_text = getattr(tracker, "log_artifact_text", None)
             tracker._backend.log_text(str(model), "model_architecture.txt")
         except Exception:
             logger.warning("Failed to log PyTorch model architecture text.", exc_info=True)
