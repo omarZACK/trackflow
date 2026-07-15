@@ -1,0 +1,87 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trackflow"
+version = "0.1.0"
+description = "A production-ready experiment tracking library built on top of MLflow"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Omar Wawy", email = "o.e.wawy@gmail.com" }]
+keywords = ["mlflow", "experiment-tracking", "machine-learning", "deep-learning", "mlops"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "mlflow>=2.10.0",
+    "pydantic>=2.0.0",
+    "psutil>=5.9.0",
+    "GitPython>=3.1.0",
+    "typing-extensions>=4.7.0",
+]
+
+[project.optional-dependencies]
+torch = ["torch>=2.0.0"]
+sklearn = ["scikit-learn>=1.3.0"]
+xgboost = ["xgboost>=2.0.0"]
+lightgbm = ["lightgbm>=4.0.0"]
+catboost = ["catboost>=1.2"]
+tensorflow = ["tensorflow>=2.13.0"]
+transformers = ["transformers>=4.35.0"]
+omegaconf = ["omegaconf>=2.3.0"]
+lightning = ["pytorch-lightning>=2.1.0"]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.11.0",
+    "mypy>=1.5.0",
+    "ruff>=0.1.0",
+    "black>=23.9.0",
+    "pre-commit>=3.4.0",
+]
+docs = [
+    "mkdocs>=1.5.0",
+    "mkdocs-material>=9.4.0",
+    "mkdocstrings[python]>=0.23.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/omarZACK/trackflow"
+Repository = "https://github.com/omarZACK/trackflow"
+Issues = "https://github.com/omarZACK/trackflow/issues"
+
+[project.entry-points."trackflow.plugins"]
+
+[tool.setuptools.packages.find]
+include = ["trackflow*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q --cov=trackflow --cov-report=term-missing"
+
+[tool.mypy]
+python_version = "3.9"
+strict = true
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B"]
+
+[tool.black]
+line-length = 100
+target-version = ["py39", "py310", "py311", "py312"]
