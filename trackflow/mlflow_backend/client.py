@@ -133,3 +133,6 @@ class MlflowBackend:
 
     def log_model(self, model: Any, flavor_module: Any, artifact_path: str, **kwargs: Any) -> None:
         flavor_module.log_model(model, artifact_path=artifact_path, **kwargs)
+
+    def log_artifacts(self, local_dir: str, artifact_path: Optional[str] = None) -> None:
+        mlflow.log_artifacts(local_dir, artifact_path=artifact_path)

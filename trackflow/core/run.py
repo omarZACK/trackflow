@@ -1,9 +1,9 @@
 """Run lifecycle context manager for trackflow.
 
 :class:`RunContext` wraps an MLflow run and guarantees exception-safe
-start/end semantics, nested run support, timing/status metadata, and
-automatic hardware/environment/Git capture -- independent of how the
-caller uses it.
+start/end semantics, nested run support, timing/status metadata,
+automatic hardware/environment/Git capture, and callback lifecycle
+dispatch -- independent of how the caller uses it.
 """
 
 from __future__ import annotations
@@ -41,6 +41,8 @@ class RunContext:
         auto_log_hardware: bool = True,
         auto_log_env: bool = True,
         auto_log_git: bool = True,
+        callback_dispatcher: Optional[Any] = None,
+        tracker: Optional[Any] = None,
     ) -> None:
         self._backend = backend
         self._run_name = run_name
@@ -50,6 +52,8 @@ class RunContext:
         self._auto_log_hardware = auto_log_hardware
         self._auto_log_env = auto_log_env
         self._auto_log_git = auto_log_git
+        self._callback_dispatcher = callback_dispatcher
+        self._tracker = tracker
 
         self.run_id: Optional[str] = None
         self.experiment_id: Optional[str] = None
@@ -107,6 +111,9 @@ class RunContext:
             logger.info("Run started: %s (nested=%s)", self.run_id, self._nested)
 
             self._auto_log_context()
+
+            if self._callback_dispatcher is not None and self._tracker is not None:
+                self._callback_dispatcher.fire_run_start(self._tracker)
         except Exception:
             self.status = "FAILED_TO_START"
             if self._raise_on_backend_error:
@@ -147,6 +154,9 @@ class RunContext:
 
             if duration is not None:
                 self._backend.log_metric("trackflow.run_duration_seconds", duration)
+
+            if self._callback_dispatcher is not None and self._tracker is not None:
+                self._callback_dispatcher.fire_run_end(self._tracker, final_status)
 
             self._backend.end_run(status="FINISHED" if exc_type is None else "FAILED")
             logger.info("Run ended: %s (status=%s)", self.run_id, final_status)

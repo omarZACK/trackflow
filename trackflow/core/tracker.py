@@ -11,7 +11,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-import trackflow.frameworks  # noqa: F401     (registers built-in framework adapters)
+import trackflow.frameworks  # noqa: F401  (registers built-in framework adapters)
+from trackflow.callbacks.dispatcher import CallbackDispatcher
 from trackflow.core.config import TrackerConfig
 from trackflow.core.exceptions import RunNotActiveError
 from trackflow.core.registry import GlobalRegistry
@@ -76,6 +77,7 @@ class ExperimentTracker:
 
         self._active_run: Optional[RunContext] = None
         self.registry = GlobalRegistry
+        self._callback_dispatcher = CallbackDispatcher()
 
         logger.info(
             "ExperimentTracker initialized: experiment=%r tracking_uri=%r",
@@ -111,6 +113,8 @@ class ExperimentTracker:
             auto_log_hardware=self.config.auto_log_hardware,
             auto_log_env=self.config.auto_log_env,
             auto_log_git=self.config.auto_log_git,
+            callback_dispatcher=self._callback_dispatcher,
+            tracker=self,
         )
         self._active_run = run
         return run
@@ -156,6 +160,28 @@ class ExperimentTracker:
         self._require_active_run()
         self._backend.log_metrics(metrics, step=step)
 
+    def log_epoch(self, epoch: int, logs: dict[str, float]) -> None:
+        """Log epoch-level metrics and notify registered callbacks.
+
+        Equivalent to calling ``log_metrics(logs, step=epoch)`` followed by
+        firing ``on_epoch_end`` on every callback added via
+        :meth:`add_callback`.
+        """
+        self._require_active_run()
+        self.log_metrics(logs, step=epoch)
+        self._callback_dispatcher.fire_epoch_end(self, epoch, logs)
+
+    def log_step(self, step: int, logs: dict[str, float]) -> None:
+        """Log step/batch-level metrics and notify registered callbacks.
+
+        Equivalent to calling ``log_metrics(logs, step=step)`` followed by
+        firing ``on_step_end`` on every callback added via
+        :meth:`add_callback`.
+        """
+        self._require_active_run()
+        self.log_metrics(logs, step=step)
+        self._callback_dispatcher.fire_step_end(self, step, logs)
+
     def log_model(self, model: Any, artifact_path: str = "model", **kwargs: Any) -> None:
         """Auto-detect the model's framework and log it with the correct MLflow flavor."""
         self._require_active_run()
@@ -164,14 +190,47 @@ class ExperimentTracker:
         detect_and_log_model(self._backend, model, artifact_path=artifact_path, **kwargs)
 
     def log_artifact(self, local_path: str, artifact_path: Optional[str] = None) -> None:
-        """Log a local file as a run artifact."""
+        """Log a local file or directory as a run artifact."""
         self._require_active_run()
-        self._backend.log_artifact(local_path, artifact_path=artifact_path)
+        from trackflow.artifacts.file_logger import log_file_artifact
+
+        log_file_artifact(self._backend, local_path, artifact_path=artifact_path)
+
+    def log_plot(self, figure: Any, artifact_path: Optional[str] = None, **kwargs: Any) -> None:
+        """Auto-detect a Matplotlib/Plotly figure and log it as an artifact."""
+        self._require_active_run()
+        from trackflow.artifacts.plot_logger import log_plot as _log_plot
+
+        logged = _log_plot(self._backend, figure, artifact_path=artifact_path, **kwargs)
+        if not logged:
+            logger.warning(
+                "No plot logger supports figure of type %s; skipping.", type(figure)
+            )
+
+    def log_classification_report(
+        self,
+        report: dict[str, Any],
+        prefix: str = "",
+        step: Optional[int] = None,
+    ) -> None:
+        """Flatten and log an sklearn-style classification report dict."""
+        self._require_active_run()
+        from trackflow.metrics.metric_logger import log_classification_report as _log_report
+
+        _log_report(self._backend, report, prefix=prefix, step=step)
 
     def set_tags(self, tags: dict[str, Any]) -> None:
         """Attach arbitrary tags to the active run."""
         self._require_active_run()
         self._backend.set_tags(tags)
+
+    def add_callback(self, callback: Any) -> None:
+        """Register a callback to receive run/epoch/step lifecycle events.
+
+        Callbacks receive ``on_run_start``, ``on_run_end``, ``on_epoch_end``,
+        and ``on_step_end`` hooks. See :mod:`trackflow.callbacks.base`.
+        """
+        self._callback_dispatcher.add(callback)
 
     def watch(self, model: Any) -> None:
         """Attach framework-specific auto-logging hooks to ``model``.
