@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
+import trackflow.frameworks  # noqa: F401     (registers built-in framework adapters)
 from trackflow.core.config import TrackerConfig
 from trackflow.core.exceptions import RunNotActiveError
 from trackflow.core.registry import GlobalRegistry

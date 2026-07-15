@@ -13,41 +13,37 @@ class TrackflowError(Exception):
 
 
 class ConfigurationError(TrackflowError):
-    """Raised when the tracker is misconfigured (e.g. invalid tracking URI)."""
+    """Raised when the tracker is misconfigured (invalid URIs, bad tags, etc.)."""
 
 
 class RunNotActiveError(TrackflowError):
-    """Raised when an operation requires an active run but none exists.
+    """Raised when a logging method is called without an active run.
 
-    Example:
-        Calling ``tracker.log_metric(...)`` outside a
-        ``with tracker.start_run():`` block.
+    Users must wrap logging calls in ``with tracker.start_run():`` before
+    calling ``log_params``, ``log_metric``, ``log_model``, etc.
     """
 
 
-class RunAlreadyActiveError(TrackflowError):
-    """Raised when starting a run while another non-nested run is active."""
-
-
 class BackendError(TrackflowError):
-    """Raised when the underlying MLflow backend operation fails."""
-
-
-class ParamExtractionError(TrackflowError):
-    """Raised when a parameter source cannot be converted to a flat dict."""
-
-
-class ModelLoggingError(TrackflowError):
-    """Raised when a model cannot be logged with any known framework flavor."""
-
-
-class PluginError(TrackflowError):
-    """Raised when a plugin fails to load, register, or execute."""
+    """Raised when the underlying MLflow backend fails unexpectedly."""
 
 
 class HardwareDetectionError(TrackflowError):
-    """Raised when hardware information cannot be collected.
+    """Raised internally when hardware detection tooling (e.g. nvidia-smi) fails.
 
-    This is typically caught internally and logged as a warning rather than
-    propagated, since hardware detection failures should never crash a run.
+    This is caught internally by the hardware detection modules and never
+    propagates to library users -- hardware auto-instrumentation must never
+    crash a training run.
+    """
+
+
+class UnsupportedModelError(TrackflowError):
+    """Raised when no registered model logger supports a given model type.
+
+    Raised by :func:`trackflow.models.detector.detect_and_log_model` when
+    ``tracker.log_model()`` is called with an object that doesn't match any
+    registered framework (sklearn, PyTorch, XGBoost, TensorFlow/Keras,
+    Transformers). Register a custom
+    :class:`~trackflow.models.base.AbstractModelLogger` to add support for
+    additional frameworks.
     """
