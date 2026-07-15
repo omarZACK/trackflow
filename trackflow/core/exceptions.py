@@ -47,3 +47,13 @@ class UnsupportedModelError(TrackflowError):
     :class:`~trackflow.models.base.AbstractModelLogger` to add support for
     additional frameworks.
     """
+
+
+class ParamExtractionError(TrackflowError):
+    """Raised when a parameter source cannot be flattened into a dict.
+
+    Raised by :func:`trackflow.params.dict_extractor.extract_params` when
+    the given object is not a dict, dataclass, Pydantic model, OmegaConf
+    config, argparse namespace, or any other object with a registered
+    param extractor.
+    """
