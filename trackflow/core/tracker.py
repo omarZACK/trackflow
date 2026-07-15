@@ -9,7 +9,7 @@ predictable facade over well-tested sub-modules.
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
 from trackflow.core.config import TrackerConfig
 from trackflow.core.exceptions import RunNotActiveError
@@ -31,7 +31,7 @@ class ExperimentTracker:
     Example:
         >>> tracker = ExperimentTracker(
         ...     experiment_name="Car Price Prediction",
-        ...     tracking_uri="./mlruns",
+        ...     tracking_uri="sqlite:///mlflow.db",
         ... )
         >>> with tracker.start_run():
         ...     tracker.log_params({"lr": 0.001, "batch_size": 32})
@@ -41,7 +41,7 @@ class ExperimentTracker:
     def __init__(
         self,
         experiment_name: str,
-        tracking_uri: str = "./mlruns",
+        tracking_uri: str = "sqlite:///mlflow.db",
         registry_uri: Optional[str] = None,
         artifact_location: Optional[str] = None,
         tags: Optional[dict[str, Any]] = None,
@@ -107,6 +107,9 @@ class ExperimentTracker:
             nested=nested,
             tags=merged_tags,
             raise_on_backend_error=self.config.raise_on_backend_error,
+            auto_log_hardware=self.config.auto_log_hardware,
+            auto_log_env=self.config.auto_log_env,
+            auto_log_git=self.config.auto_log_git,
         )
         self._active_run = run
         return run

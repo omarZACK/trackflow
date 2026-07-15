@@ -1,8 +1,9 @@
 """Run lifecycle context manager for trackflow.
 
 :class:`RunContext` wraps an MLflow run and guarantees exception-safe
-start/end semantics, nested run support, and timing/status metadata,
-independent of how the caller uses it.
+start/end semantics, nested run support, timing/status metadata, and
+automatic hardware/environment/Git capture -- independent of how the
+caller uses it.
 """
 
 from __future__ import annotations
@@ -37,12 +38,18 @@ class RunContext:
         nested: bool = False,
         tags: Optional[dict[str, Any]] = None,
         raise_on_backend_error: bool = False,
+        auto_log_hardware: bool = True,
+        auto_log_env: bool = True,
+        auto_log_git: bool = True,
     ) -> None:
         self._backend = backend
         self._run_name = run_name
         self._nested = nested
         self._tags = tags or {}
         self._raise_on_backend_error = raise_on_backend_error
+        self._auto_log_hardware = auto_log_hardware
+        self._auto_log_env = auto_log_env
+        self._auto_log_git = auto_log_git
 
         self.run_id: Optional[str] = None
         self.experiment_id: Optional[str] = None
@@ -50,6 +57,40 @@ class RunContext:
         self.start_time: Optional[float] = None
         self.end_time: Optional[float] = None
         self.status: str = "SCHEDULED"
+
+    def _auto_log_context(self) -> None:
+        """Best-effort automatic hardware/environment/Git capture.
+
+        Any failure here is logged and swallowed -- auto-instrumentation
+        must never prevent a run from proceeding.
+        """
+        if self._auto_log_hardware:
+            try:
+                from trackflow.hardware.hw_snapshot import capture_hardware_snapshot
+
+                snapshot = capture_hardware_snapshot()
+                self._backend.log_params_safe(snapshot.to_flat_dict())
+            except Exception:
+                logger.warning("Automatic hardware logging failed.", exc_info=True)
+
+        if self._auto_log_env:
+            try:
+                from trackflow.environment.env_tracker import capture_environment_snapshot
+
+                env_snapshot = capture_environment_snapshot()
+                self._backend.log_params_safe(env_snapshot.to_flat_dict())
+                self._backend.log_text(env_snapshot.packages_as_text(), "environment/pip_freeze.txt")
+            except Exception:
+                logger.warning("Automatic environment logging failed.", exc_info=True)
+
+        if self._auto_log_git:
+            try:
+                from trackflow.environment.git_tracker import capture_git_snapshot
+
+                git_snapshot = capture_git_snapshot()
+                self._backend.set_tags_safe(git_snapshot.to_flat_dict())
+            except Exception:
+                logger.warning("Automatic Git metadata logging failed.", exc_info=True)
 
     def __enter__(self) -> "RunContext":
         self.start_time = time.time()
@@ -64,6 +105,8 @@ class RunContext:
             self.parent_run_id = active_run.data.tags.get("mlflow.parentRunId")
             self.status = "RUNNING"
             logger.info("Run started: %s (nested=%s)", self.run_id, self._nested)
+
+            self._auto_log_context()
         except Exception:
             self.status = "FAILED_TO_START"
             if self._raise_on_backend_error:

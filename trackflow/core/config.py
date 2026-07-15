@@ -41,7 +41,7 @@ class TrackerConfig(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True, frozen=False)
 
     experiment_name: str = Field(..., min_length=1)
-    tracking_uri: str = Field(default="./mlruns")
+    tracking_uri: str = Field(default="sqlite:///mlflow.db")
     registry_uri: Optional[str] = Field(default=None)
     artifact_location: Optional[str] = Field(default=None)
     tags: dict[str, Any] = Field(default_factory=dict)

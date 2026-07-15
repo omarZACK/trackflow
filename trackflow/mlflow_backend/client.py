@@ -18,6 +18,11 @@ from trackflow.core.exceptions import BackendError
 
 logger = logging.getLogger("trackflow.mlflow_backend")
 
+# MLflow enforces a max param value length; longer values are truncated
+# rather than raising, since auto-logged hardware/env data can occasionally
+# exceed this (e.g. long package lists concatenated by mistake).
+_MAX_PARAM_VALUE_LENGTH = 500
+
 
 class MlflowBackend:
     """Wraps the MLflow tracking client used by :class:`~trackflow.core.tracker.ExperimentTracker`."""
@@ -72,6 +77,29 @@ class MlflowBackend:
     def log_params(self, params: dict[str, Any]) -> None:
         mlflow.log_params(params)
 
+    def log_params_safe(self, params: dict[str, Any]) -> None:
+        """Log params defensively: stringify, drop None, truncate long values.
+
+        Used for auto-instrumentation (hardware/environment capture) where
+        we never want a single malformed value to abort the run.
+        """
+        sanitized: dict[str, str] = {}
+        for key, value in params.items():
+            if value is None:
+                continue
+            text = str(value)
+            if len(text) > _MAX_PARAM_VALUE_LENGTH:
+                text = text[:_MAX_PARAM_VALUE_LENGTH]
+            sanitized[key] = text
+
+        if not sanitized:
+            return
+
+        try:
+            mlflow.log_params(sanitized)
+        except Exception:
+            logger.warning("log_params_safe failed; skipping this batch.", exc_info=True)
+
     def log_metric(self, key: str, value: float, step: Optional[int] = None) -> None:
         mlflow.log_metric(key, value, step=step)
 
@@ -86,6 +114,22 @@ class MlflowBackend:
 
     def set_tags(self, tags: dict[str, Any]) -> None:
         mlflow.set_tags(tags)
+
+    def set_tags_safe(self, tags: dict[str, Any]) -> None:
+        """Set tags defensively: stringify, drop None values.
+
+        Used for auto-instrumentation where malformed values must never
+        abort the run.
+        """
+        sanitized: dict[str, str] = {
+            key: str(value) for key, value in tags.items() if value is not None
+        }
+        if not sanitized:
+            return
+        try:
+            mlflow.set_tags(sanitized)
+        except Exception:
+            logger.warning("set_tags_safe failed; skipping this batch.", exc_info=True)
 
     def log_model(self, model: Any, flavor_module: Any, artifact_path: str, **kwargs: Any) -> None:
         flavor_module.log_model(model, artifact_path=artifact_path, **kwargs)

@@ -11,7 +11,7 @@ from trackflow.core.config import TrackerConfig
 def test_minimal_valid_config() -> None:
     config = TrackerConfig(experiment_name="My Experiment")
     assert config.experiment_name == "My Experiment"
-    assert config.tracking_uri == "./mlruns"
+    assert config.tracking_uri == "sqlite:///mlflow.db"
     assert config.auto_log_env is True
 
 
